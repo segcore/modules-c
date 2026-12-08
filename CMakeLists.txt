@@ -19,7 +19,7 @@ if(BUILD_EXAMPLES)
     add_subdirectory(examples)
 endif()
 
-include(CTest)
+include(CTest) # defines option(BUILD_TESTING)
 if(BUILD_TESTING)
     add_subdirectory(tests)
 endif()

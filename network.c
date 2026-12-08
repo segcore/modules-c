@@ -1,6 +1,7 @@
 #include "network.h"
 
 #include <assert.h>
+#include <limits.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
@@ -24,6 +25,7 @@
     #define FLAGS_SOCK  0
     #define FLAGS_SEND  0
     #define FLAGS_RECV  0
+    #define FLAGS_MORE  0
     #define MYPOLL_READ   POLLIN
 
     #define SHUT_RD    SD_RECEIVE
@@ -55,6 +57,7 @@
     #define FLAGS_SOCK  SOCK_NONBLOCK | SOCK_CLOEXEC
     #define FLAGS_SEND  MSG_DONTWAIT | MSG_NOSIGNAL
     #define FLAGS_RECV  MSG_DONTWAIT
+    #define FLAGS_MORE  MSG_MORE
     #define MYPOLL_READ   POLLIN | POLLPRI
 
     static inline void socket_setup(Socket sock) { (void)sock; } // nothing, with type checking
@@ -398,19 +401,18 @@ enum NetErrorCode net_accept(NetListener* listener, NetHandle* out_accepted, int
 }
 
 
-enum NetErrorCode net_send(NetHandle* net, const void* data, size_t size, size_t* bytes_sent)
+static enum NetErrorCode net_send_once(NetHandle* net, const void* data, size_t size, size_t* bytes_sent, unsigned flags)
 {
-    if (net->state == CONSTATE_NONE) return NETERROR_NOT_CONNECTED;
-
     enum NetErrorCode ec = NETERROR_NONE;
-    ssize_t ret;
+    ssize_t ret = 0;
+    int extra_flags = 0;
+    if (flags & NET_CORK) extra_flags |= FLAGS_MORE;
+
 retry:
-    ret = send(net->socket, data, size, FLAGS_SEND);
+    ret = send(net->socket, data, size, FLAGS_SEND | extra_flags);
     if (ret > 0) {
         size_t uret = (size_t)ret;
-        if (bytes_sent != NULL) {
-            *bytes_sent = uret;
-        }
+        if (bytes_sent) *bytes_sent = uret;
 
         // Sending partial message is probably worth quitting over
         // If not, the higher layer can decide for itself
@@ -422,7 +424,8 @@ retry:
         switch(WSAGetLastError()) {
             case WSAEWOULDBLOCK:
                 // Unable to send, for now...
-                *bytes_sent = 0;
+                ec = NETERROR_WOULD_BLOCK;
+                if (bytes_sent) *bytes_sent = 0;
                 break;
             case WSAENOTCONN: ec = NETERROR_NETWORK_SEND_NOT_CONNECTED; break;
             case WSAESHUTDOWN: ec = NETERROR_NETWORK_SEND_NOT_CONNECTED; break;
@@ -436,7 +439,8 @@ retry:
             case EWOULDBLOCK:
 #endif
                 // Unable to send, for now...
-                *bytes_sent = 0;
+                ec = NETERROR_WOULD_BLOCK;
+                if (bytes_sent) *bytes_sent = 0;
                 break;
             case ECONNRESET: ec = NETERROR_NETWORK_RESET; break;
             case EINTR: // We wanna try again. Who says gotos are bad?
@@ -447,6 +451,44 @@ retry:
 #endif
     }
 
+    return ec;
+}
+
+
+enum NetErrorCode net_send(NetHandle* net, const void* data, size_t size, size_t* bytes_sent, unsigned flags, int timeout_ms)
+{
+    if (net->state == CONSTATE_NONE) return NETERROR_NOT_CONNECTED;
+
+    enum NetErrorCode ec = NETERROR_NONE;
+
+    double now, begin;
+    if (timeout_ms != 0) {
+        now = begin = net_monotonic_time();
+    }
+
+    size_t sent_total = 0;
+    for(;;) {
+        size_t sent_once = 0;
+        ec = net_send_once(net, data + sent_total, size - sent_total, &sent_once, flags);
+        sent_total += sent_once;
+        if (timeout_ms != 0 && (ec == NETERROR_WOULD_BLOCK || ec == NETERROR_SEND_PARTIAL)) {
+            if (timeout_ms > 0) {
+                now = net_monotonic_time();
+                double time_remaining_ms = timeout_ms - (now-begin)*1000;
+                int time_remaining_int = time_remaining_ms > INT_MAX/2 ? INT_MAX/2 : (int)(time_remaining_ms + 1);
+                if (time_remaining_int <= 0) break;
+                if (!net_wait(net->socket, WAIT_WRITE, time_remaining_int)) break;
+            } else {
+                if (!net_wait(net->socket, WAIT_WRITE, -1)) break;
+            }
+        } else break;
+    }
+
+    if (ec != NETERROR_NONE && sent_total > 0) {
+        ec = NETERROR_SEND_PARTIAL;
+    }
+
+    if (bytes_sent) *bytes_sent = sent_total;
     return ec;
 }
 

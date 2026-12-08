@@ -47,10 +47,10 @@ int main(int argc, char* argv[])
         TEST_EQ(net_wait(client.socket, WAIT_WRITE, 0), true);
 
         TEST_LOG("Should be able to send with client, but not the server\n");
-        TEST_EQ(net_send(&client, sendbuf, sizeof(sendbuf), NULL), NETERROR_NONE);
-        TEST_EQ(net_send(&server, sendbuf, sizeof(sendbuf), NULL), NETERROR_NETWORK_SEND_NOT_CONNECTED);
-        TEST_EQ(net_send(&client, sendbuf, sizeof(sendbuf), NULL), NETERROR_NONE);
-        TEST_EQ(net_send(&server, sendbuf, sizeof(sendbuf), NULL), NETERROR_NETWORK_SEND_NOT_CONNECTED);
+        TEST_EQ(net_send(&client, sendbuf, sizeof(sendbuf), NULL, 0, 0), NETERROR_NONE);
+        TEST_EQ(net_send(&server, sendbuf, sizeof(sendbuf), NULL, 0, 0), NETERROR_NETWORK_SEND_NOT_CONNECTED);
+        TEST_EQ(net_send(&client, sendbuf, sizeof(sendbuf), NULL, 0, 0), NETERROR_NONE);
+        TEST_EQ(net_send(&server, sendbuf, sizeof(sendbuf), NULL, 0, 0), NETERROR_NETWORK_SEND_NOT_CONNECTED);
 
         TEST_LOG("Should receive what the client has sent\n");
         TEST_EQ(net_receive_all(&server, recvbuf, sizeof(recvbuf), &rx_count, 100), NETERROR_NETWORK_RECEIVE_PARTIAL);
@@ -104,8 +104,8 @@ int main(int argc, char* argv[])
         TEST_EQ(net_wait(client.socket, WAIT_ERROR, 0), false);
 
         TEST_LOG("Should be able to send with server, but read should fail\n");
-        TEST_EQ(net_send(&server, sendbuf, sizeof(sendbuf), NULL), NETERROR_NONE);
-        TEST_EQ(net_send(&server, sendbuf, sizeof(sendbuf), NULL), NETERROR_NONE);
+        TEST_EQ(net_send(&server, sendbuf, sizeof(sendbuf), NULL, 0, 0), NETERROR_NONE);
+        TEST_EQ(net_send(&server, sendbuf, sizeof(sendbuf), NULL, 0, 0), NETERROR_NONE);
         TEST_EQ(net_receive(&server, recvbuf, sizeof(recvbuf), NULL, 0), NETERROR_END_OF_DATA);
         TEST_EQ(net_receive_all(&server, recvbuf, sizeof(recvbuf), NULL, 0), NETERROR_END_OF_DATA);
 
@@ -125,12 +125,12 @@ int main(int argc, char* argv[])
 
     test_section_name("Network reset seen on server");
     if (setup_connection(&client, &server, &listener)) {
-        TEST_EQ(net_send(&client, sendbuf, sizeof(sendbuf), NULL), NETERROR_NONE);
-        TEST_EQ(net_send(&server, sendbuf, sizeof(sendbuf), NULL), NETERROR_NONE);
+        TEST_EQ(net_send(&client, sendbuf, sizeof(sendbuf), NULL, 0, 0), NETERROR_NONE);
+        TEST_EQ(net_send(&server, sendbuf, sizeof(sendbuf), NULL, 0, 0), NETERROR_NONE);
 
         net_close_handle(&client);
 
-        TEST_EQ(net_send(&server, sendbuf, sizeof(sendbuf), NULL), NETERROR_NETWORK_RESET);
+        TEST_EQ(net_send(&server, sendbuf, sizeof(sendbuf), NULL, 0, 0), NETERROR_NETWORK_RESET);
 
         net_close_handle(&server);
         net_close_listener(&listener);
@@ -139,12 +139,12 @@ int main(int argc, char* argv[])
 
     test_section_name("Network reset seen on client");
     if (setup_connection(&client, &server, &listener)) {
-        TEST_EQ(net_send(&client, sendbuf, sizeof(sendbuf), NULL), NETERROR_NONE);
-        TEST_EQ(net_send(&server, sendbuf, sizeof(sendbuf), NULL), NETERROR_NONE);
+        TEST_EQ(net_send(&client, sendbuf, sizeof(sendbuf), NULL, 0, 0), NETERROR_NONE);
+        TEST_EQ(net_send(&server, sendbuf, sizeof(sendbuf), NULL, 0, 0), NETERROR_NONE);
 
         net_close_handle(&server);
 
-        TEST_EQ(net_send(&client, sendbuf, sizeof(sendbuf), NULL), NETERROR_NETWORK_RESET);
+        TEST_EQ(net_send(&client, sendbuf, sizeof(sendbuf), NULL, 0, 0), NETERROR_NETWORK_RESET);
 
         net_close_handle(&client);
         net_close_listener(&listener);
@@ -155,8 +155,8 @@ int main(int argc, char* argv[])
     if (setup_connection(&client, &server, &listener)) {
         net_close_listener(&listener);
 
-        TEST_EQ(net_send(&client, sendbuf, sizeof(sendbuf), NULL), NETERROR_NONE);
-        TEST_EQ(net_send(&server, sendbuf, sizeof(sendbuf), NULL), NETERROR_NONE);
+        TEST_EQ(net_send(&client, sendbuf, sizeof(sendbuf), NULL, 0, 0), NETERROR_NONE);
+        TEST_EQ(net_send(&server, sendbuf, sizeof(sendbuf), NULL, 0, 0), NETERROR_NONE);
 
         TEST_EQ(net_receive_all(&server, recvbuf, sizeof(recvbuf), NULL, 0), NETERROR_NETWORK_RECEIVE_PARTIAL);
         TEST_EQ(net_receive_all(&client, recvbuf, sizeof(recvbuf), NULL, 0), NETERROR_NETWORK_RECEIVE_PARTIAL);

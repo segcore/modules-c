@@ -33,7 +33,7 @@ int main() {
         char send_buf[256];
         snprintf(send_buf, sizeof(send_buf), "Hello from me, number %d", send_count);
         printf("> Sending: %s\n", send_buf);
-        ec = net_send(&client, send_buf, strlen(send_buf), NULL);
+        ec = net_send(&client, send_buf, strlen(send_buf), NULL, 0, 0);
         if (ec != NETERROR_NONE) {
             fprintf(stderr, "Failed to sent data: %s\n", net_strerror(ec));
             break;
@@ -58,7 +58,7 @@ int main() {
     // It helps TCP to shutdown "correctly" (without losing data which may be in transit)
     net_shutdown(&client, NET_SHUTDOWN_READ);
 
-    ec = net_send(&client, "Last hurrah!!!!", strlen("Last hurrah!!!!"), NULL);
+    ec = net_send(&client, "Got to go, bye!", strlen("Got to go, bye!"), NULL, 0, 0);
     if (ec == NETERROR_NONE) {
         printf("> Sent final goodbyes\n");
     } else {

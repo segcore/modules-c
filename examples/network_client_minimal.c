@@ -25,7 +25,7 @@ int main() {
     // send
     const char* data_to_send = "client says hello!";
     printf("> Sending: %s\n", data_to_send);
-    ec = net_send(&client, data_to_send, strlen(data_to_send), NULL);
+    ec = net_send(&client, data_to_send, strlen(data_to_send), NULL, 0, 0);
     if (ec != NETERROR_NONE) {
         fprintf(stderr, "Failed to send data: %s\n", net_strerror(ec));
         return 1;

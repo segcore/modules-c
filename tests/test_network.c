@@ -27,7 +27,7 @@ int main(int argc, char* argv[])
         char write_buf[] = "Hello from client";
         char read_buf[256] = "";
         size_t bytes_read = 0;
-        TEST(net_send(&client, write_buf, sizeof(write_buf), NULL) == NETERROR_NONE);
+        TEST(net_send(&client, write_buf, sizeof(write_buf), NULL, 0, 0) == NETERROR_NONE);
         TEST(net_receive(&server, read_buf, sizeof(read_buf), &bytes_read, 10) == NETERROR_NONE);
         TEST_ARRAY_EQ(read_buf, write_buf, bytes_read, sizeof(write_buf));
     }
@@ -37,7 +37,7 @@ int main(int argc, char* argv[])
         char write_buf[] = "Hello from server";
         char read_buf[256] = "";
         size_t bytes_read = 0;
-        TEST(net_send(&server, write_buf, sizeof(write_buf), NULL) == NETERROR_NONE);
+        TEST(net_send(&server, write_buf, sizeof(write_buf), NULL, 0, 0) == NETERROR_NONE);
         TEST(net_receive(&client, read_buf, sizeof(read_buf), &bytes_read, 10) == NETERROR_NONE);
         TEST_ARRAY_EQ(read_buf, write_buf, bytes_read, sizeof(write_buf));
     }

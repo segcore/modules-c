@@ -69,8 +69,8 @@ int main() {
                     printf("> send to socket(%d): %s%.*s\n", (int)destination->socket, author, (int)receive_count, buffer);
 
                     // We'll catch the send error on the second send
-                    (void)net_send(destination, author, strlen(author), NULL);
-                    ec = net_send(destination, buffer, receive_count, NULL);
+                    (void)net_send(destination, author, strlen(author), NULL, NET_CORK, 0);
+                    ec = net_send(destination, buffer, receive_count, NULL, 0, 0);
                     if (ec != NETERROR_NONE) {
                         fprintf(stderr, "warning: failed to send to socket %d\n", (int)destination->socket);
                     }

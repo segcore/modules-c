@@ -34,7 +34,7 @@ int main() {
             // send
             const char* message_to_send = "server says hello!";
             printf("> Sending: %s\n", message_to_send);
-            ec = net_send(&new_client, message_to_send, strlen(message_to_send), NULL);
+            ec = net_send(&new_client, message_to_send, strlen(message_to_send), NULL, 0, 0);
             if (ec != NETERROR_NONE) {
                 printf("Failed to send bytes to client on socket %d\n", (int)new_client.socket);
             }

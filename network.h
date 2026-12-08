@@ -21,7 +21,7 @@
             // Still connecting. Can come back later and re-call net_connect() on the same socket
         }
 
-        net_send(&client, data_to_send, strlen(data_to_send), NULL);
+        net_send(&client, data_to_send, strlen(data_to_send), NULL, 0, 0);
         net_wait(client.socket, WAIT_READ, 100);
         net_receive(&client, buf, sizeof(buf), &rx_count, timeout);
         net_receive_all(&client, buf, sizeof(buf), &rx_count, timeout);
@@ -39,7 +39,7 @@
             if (ec == NETERROR_NONE) {
                 // Send/receive with the new client
                 net_receive(&new_client, buf, sizeof(buf), &rx_once, 3000);
-                net_send(&new_client, buf, tx_count, NULL);
+                net_send(&new_client, buf, tx_count, NULL, 0, 0);
                 net_close_handle(&new_client);
             } else if(ec == NETERROR_ACCEPT_WAITING) {
                 // Wait, doing something else or wait on the socket
@@ -73,6 +73,10 @@
     #define NET_SHUTDOWN_READ   0x1 //!< Shutdown reading on the socket
     #define NET_SHUTDOWN_WRITE  0x2 //!< Shutdown writing on the socket
     #define NET_SHUTDOWN_ALL    0x3 //!< Shutdown reading and writing on the socket
+#endif
+
+#ifndef NET_CORK
+    #define NET_CORK   0x1 //!< Indicate that more data will be sent soon; do not send this data immediately (where supported).
 #endif
 
 #ifdef _WIN32
@@ -177,6 +181,7 @@ void net_init_listener(NetListener* listener);
 
 /// Begin listening for incoming connections as a TCP server.
 /// local_addr: Bind IP address, or NULL to bind to the wildcard (all addresses)
+/// returns: NETERROR_NONE on success, or error code on failure. NETERROR_SOCKET_BIND is typical if the port is already in use.
 enum NetErrorCode net_listen(NetListener* listener, const char* local_addr, uint16_t local_port);
 
 /// Attempt to accept new incoming connection to this TCP server.
@@ -187,7 +192,9 @@ enum NetErrorCode net_accept(NetListener* listener, NetHandle* out_accepted, int
 
 //----- Any data socket -----
 /// Send data to the remote side.
-enum NetErrorCode net_send(NetHandle* net, const void* data, size_t size, size_t* bytes_sent);
+/// flags: bitmask, pass 0 for default or see NET_CORK
+/// timeout_ms: <0 forever, 0 no wait, >0 milliseconds time to wait.
+enum NetErrorCode net_send(NetHandle* net, const void* data, size_t size, size_t* bytes_sent, unsigned flags, int timeout_ms);
 
 /// Receive some data into the given buffer
 /// returns: NETERROR_NONE on success, or a reason code on failure.
