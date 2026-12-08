@@ -38,7 +38,7 @@
     }
 
     #include <sysinfoapi.h> // GetTickCount64()
-    static double monotonic_time(void)
+    double net_monotonic_time(void)
     {
         // This isn't very precise (e.g. 15ms increments)
         return GetTickCount64() / 1000.0;
@@ -60,7 +60,7 @@
     static inline void socket_setup(Socket sock) { (void)sock; } // nothing, with type checking
 
     #include <time.h>
-    static double monotonic_time(void)
+    double net_monotonic_time(void)
     {
         struct timespec spec = {0};
         clock_gettime(CLOCK_MONOTONIC, &spec);
@@ -503,7 +503,7 @@ retry:
 enum NetErrorCode net_receive_all(NetHandle* net, void* data, size_t buffer_size, size_t* bytes_received, int timeout_ms)
 {
     enum NetErrorCode ec = NETERROR_WOULD_BLOCK;
-    double start = monotonic_time();
+    double start = net_monotonic_time();
     size_t rx_total = 0;
     size_t rx_once = 0;
     int next_timeout = timeout_ms;
@@ -531,7 +531,7 @@ enum NetErrorCode net_receive_all(NetHandle* net, void* data, size_t buffer_size
             break;
         } else {
             if (timeout_ms > 0) {
-                double now = monotonic_time();
+                double now = net_monotonic_time();
                 int time_used_up = (int)(1000.0 * (now - start));
                 if (time_used_up >= timeout_ms) {
                     next_timeout = 0;

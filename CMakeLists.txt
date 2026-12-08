@@ -23,3 +23,8 @@ include(CTest)
 if(BUILD_TESTING)
     add_subdirectory(tests)
 endif()
+
+# If the submodule is checked out, we can also build and test yar
+if(EXISTS ./yar/CMakeLists.txt)
+    add_subdirectory(yar)
+endif()

@@ -2,6 +2,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#define ARRAY_LENGTH(x) (sizeof ((x)) / sizeof ((x)[0]))
+
 int main() {
     ///// Server receiving client connections
     const char* local_ip = "127.0.0.1";
@@ -22,55 +24,74 @@ int main() {
         return 1;
     }
 
+
+    NetHandle clients[32] = {0};
+    size_t clients_count = 0;
+
     while (true) {
-        int timeout = 0; // -1 for infinite, 0 for no wait, >0 for milliseconds
-        NetHandle new_client;
-        ec = net_accept(&server, &new_client, timeout);
-        if (ec == NETERROR_NONE) {
-            printf("\n* A new client has connected to us! socket %d. Waiting for their message\n", (int)new_client.socket);
-
-            // Maybe save new_client into a list for sending more data to later.
-
-            // This example is just a simple echo of 1x received set of bytes
-            char buf[1024];
-            size_t rx_once = 0;
-            ec = net_receive(&new_client, buf, sizeof(buf), &rx_once, 10000);
+        // Accept new connections
+        {
+            NetHandle new_client;
+            int loop_time_milliseconds = 100;
+            ec = net_accept(&server, &new_client, loop_time_milliseconds);
             if (ec == NETERROR_NONE) {
-                printf("<> Echoing: %.*s\n", (int)rx_once, buf);
-                ec = net_send(&new_client, buf, rx_once, NULL);
-                if (ec != NETERROR_NONE) {
-                    printf("Failed to send some bytes back to the client\n");
-                }
-
-                // We've stopped writing, so 'do the right thing' for the TCP handshake
-                // to close everything up nicely
-                // (most people just close the socket, which can work too but has possible loss-of-data in transmission)
-                printf("* Shutting down the socket for writing. Will wait for any final data.\n");
-                net_shutdown(&new_client, NET_SHUTDOWN_WRITE);
-
-                // To be fully nice, we're supposed to wait for the other end to acknowledge this fact
-                // and read anything they may have sent to us in the mean time
-                ec = net_receive_all(&new_client, buf, sizeof(buf), &rx_once, 10000);
-                if (ec == NETERROR_NONE || ec == NETERROR_NETWORK_RECEIVE_PARTIAL) {
-                    printf("< The client's last message: %.*s\n", (int)rx_once, buf);
+                if (clients_count < ARRAY_LENGTH(clients)) {
+                    clients[clients_count++] = new_client;
+                    printf("\n* A new client has connected to us! socket %d. New client count: %zu\n", (int)new_client.socket, clients_count);
                 } else {
-                    printf("* Final receive failed: %s\n", net_strerror(ec));
+                    fprintf(stderr, "Too many clients active (%zu). Closing new connection at socket %d.\n", clients_count, (int)new_client.socket);
+                    net_close_handle(&new_client);
                 }
+            } else if(ec == NETERROR_ACCEPT_WAITING) {
+                // OK - just timed out
             } else {
-                printf("* No client data. Closing.\n");
+                fprintf(stderr, "Accept failed. Probably fatal. Stopping. Error: %s\n", net_strerror(ec));
+                break;
             }
-            printf("  socket %d close\n\n", (int)new_client.socket);
-            net_close_handle(&new_client);
-        } else if(ec == NETERROR_ACCEPT_WAITING) {
-            printf("Waiting for someone to connect...\n");
-            net_wait(server.listener, WAIT_ANY, 10000);
-        } else {
-            fprintf(stderr, "Accept failed. Probably fatal. Stopping. Error: %s\n", net_strerror(ec));
-            return 1;
+        }
+
+        // Check all clients for incoming data
+        for (size_t i = 0; i < clients_count; ) {
+            NetHandle* client = &clients[i];
+
+            char buffer[1024];
+            size_t receive_count = 0;
+            ec = net_receive(client, buffer, sizeof(buffer), &receive_count, 0);
+            if (ec == NETERROR_NONE) {
+                printf("< received on socket(%d): %.*s\n", (int)client->socket, (int)receive_count, buffer);
+
+                // Got some data, send it to all clients
+                for (size_t j = 0; j < clients_count; j++) {
+                    NetHandle* destination = &clients[j];
+                    char author[32];
+                    snprintf(author, sizeof(author), "user%d: ", (int)client->socket);
+
+                    printf("> send to socket(%d): %s%.*s\n", (int)destination->socket, author, (int)receive_count, buffer);
+
+                    // We'll catch the send error on the second send
+                    (void)net_send(destination, author, strlen(author), NULL);
+                    ec = net_send(destination, buffer, receive_count, NULL);
+                    if (ec != NETERROR_NONE) {
+                        fprintf(stderr, "warning: failed to send to socket %d\n", (int)destination->socket);
+                    }
+                }
+            } else if (ec == NETERROR_WOULD_BLOCK) {
+                // Nothing available, move on.
+            } else {
+                // Error, let's remove this client
+                printf("* removing client, socket(%d) due to error code: %s\n", (int)client->socket, net_strerror(ec));
+                net_close_handle(client);
+                // un-ordered remove
+                clients[i] = clients[clients_count - 1];
+                clients_count--;
+                continue;
+            }
+            i += 1;
         }
     }
 
     net_close_listener(&server);
 
-    return 0;
+    // We only get here if accepting failed, so we return a failure code.
+    return 1;
 }

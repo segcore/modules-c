@@ -23,39 +23,35 @@ int main() {
             return 1;
         } else {
             // Still connecting. Can come back later and re-call net_connect() on the same socket
+            // Most useful when just initiated a connect() with timeout of 0.
+            printf("Still connecting... ec: %s\n", net_strerror(ec));
         }
     }
 
-    // now connected, so send/receive data
-    const char* data_to_send = "client says hello!";
-    printf("> Sending: %s\n", data_to_send);
-    ec = net_send(&client, data_to_send, strlen(data_to_send), NULL);
-    if (ec != NETERROR_NONE) {
-        fprintf(stderr, "Failed to sent data: %s\n", net_strerror(ec));
-        return 1;
-    }
+    for (int send_count = 1; send_count <= 5; send_count++) {
+        // now connected, so send/receive data
+        char send_buf[256];
+        snprintf(send_buf, sizeof(send_buf), "Hello from me, number %d", send_count);
+        printf("> Sending: %s\n", send_buf);
+        ec = net_send(&client, send_buf, strlen(send_buf), NULL);
+        if (ec != NETERROR_NONE) {
+            fprintf(stderr, "Failed to sent data: %s\n", net_strerror(ec));
+            break;
+        }
 
-    // Can check / wait for data to be readable or writable.
-    // Wait for data to be readable, timeout in milliseconds
-    net_wait(client.socket, WAIT_READ, 100);
-
-    // Receive some bytes
-    int timeout = 1000;
-    char buf[1024];
-    size_t rx_count = 0;
-    ec = net_receive(&client, buf, sizeof(buf), &rx_count, timeout);
-    if (ec == NETERROR_NONE) {
-        printf("< Received: %.*s\n", (int)rx_count, buf);
-    } else {
-        printf("* First receive failed: %s\n", net_strerror(ec));
-    }
-
-    // Or: receive until buffer is full
-    ec = net_receive_all(&client, buf, sizeof(buf), &rx_count, timeout);
-    if (ec == NETERROR_NONE) {
-        printf("< Received: %.*s\n", (int)rx_count, buf);
-    } else {
-        printf("* Second receive failed: %s\n", net_strerror(ec));
+        // Receive bytes for a while...
+        double time_begin = net_monotonic_time();
+        double now = time_begin;
+        while (now - time_begin < 5.0) {
+            int timeout = (int)((now - time_begin) * 1000) + 1;
+            char buf[1024];
+            size_t rx_count = 0;
+            ec = net_receive(&client, buf, sizeof(buf), &rx_count, timeout);
+            if (ec == NETERROR_NONE) {
+                printf("< Received: %.*s\n", (int)rx_count, buf);
+            }
+            now = net_monotonic_time();
+        }
     }
 
     // We're done reading. We can "do the right thing" and half-close the read end.

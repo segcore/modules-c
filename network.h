@@ -156,6 +156,8 @@ const char* net_strerror(enum NetErrorCode net_error);
 void net_globals_startup(bool do_initialisation);
 void net_globals_shutdown();
 
+/// The current monotonically increasing timestamp, in seconds since an unspecified beginning.
+double net_monotonic_time(void);
 
 //----- TCP client -----
 /// Initialise a data socket (with INVALID_SOCKET)

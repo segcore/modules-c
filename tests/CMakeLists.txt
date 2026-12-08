@@ -1,10 +1,3 @@
-# Who knows the maximum. But its all simple stuff, so hopefull it works for a long time.
-cmake_minimum_required(VERSION 3.0...5.99)
-
-# So this directory can be used directly by `cmake`
-project(modules_c_tests)
-include(CTest)
-
 # Function to create tests
 function(test target_name)
     add_executable("${target_name}" "${ARGN}")
