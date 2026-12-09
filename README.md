@@ -209,3 +209,24 @@ enum SerialErrorCode serial_receive(SerialHandle serial, void* data, size_t buff
 
 const char* serial_strerror(enum SerialErrorCode code);
 ```
+
+### pty
+
+Utility and library to create two connected pseudo-terminals on Linux.
+This can be used to emulate two connected serial ports.
+
+```console
+$ ./pty
+/dev/pts/3
+/dev/pts/4
+s0 -> /dev/pts/3
+s1 -> /dev/pts/4
+```
+
+```console
+$ ./pty -s ttyS0 -s ttyS1
+/dev/pts/3
+/dev/pts/4
+ttyS0 -> /dev/pts/3
+ttyS1 -> /dev/pts/4
+```
