@@ -17,3 +17,8 @@ test(test_network_timeout  ./test_network_timeout.c)
 target_link_libraries(test_network          PRIVATE network)
 target_link_libraries(test_network_shutdown PRIVATE network)
 target_link_libraries(test_network_timeout  PRIVATE network)
+
+if(UNIX)
+    test(test_serial ./test_serial.c)
+    target_link_libraries(test_serial PRIVATE serial pty_lib)
+endif()

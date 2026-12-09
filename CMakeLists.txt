@@ -13,6 +13,16 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
 endif()
 
 add_library(network STATIC network.c)
+target_include_directories(network PUBLIC .)
+
+if(WIN32)
+    add_library(serial STATIC serial_common.c serial_windows.c)
+else()
+    add_library(serial STATIC serial_common.c serial_unix.c)
+endif()
+target_include_directories(serial PUBLIC .)
+
+add_subdirectory(pty)
 
 option(BUILD_EXAMPLES "Build example programs?" ON)
 if(BUILD_EXAMPLES)

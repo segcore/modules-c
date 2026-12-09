@@ -1,0 +1,6 @@
+if (UNIX)
+    add_library(pty_lib STATIC pty_lib.c)
+    target_include_directories(pty_lib PUBLIC ".")
+    add_executable(pty pty.c)
+    target_link_libraries(pty PRIVATE pty_lib)
+endif()

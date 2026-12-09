@@ -1,6 +1,6 @@
 # Small re-usable modules for C
 
-Generally single-file public domain (or MIT licenced) libraries for C.
+A collection of small, often single-file, public domain (or MIT licenced) libraries for C.
 As inspired by the [stb single file libraries](https://github.com/nothings/stb).
 
 Find any useful module, and copy it into your project to use it.
@@ -188,4 +188,24 @@ bool net_shutdown(NetHandle* net, int shutdown_type);
 void net_close_raw(Socket sock);
 void net_close_handle(NetHandle* net);
 void net_close_listener(NetListener* listener);
+```
+
+### serial.h
+
+Simple cross-platform serial-port abstraction.
+Designed to support Linux and Windows, but Windows code is not yet tested.
+See examples at [serial_demo.c](./examples/serial_demo.c).
+
+```c
+void serial_init(SerialHandle* out_serial); // Sets the handle to SERIAL_HANDLE_INVALID
+bool serial_valid(SerialHandle serial);     // Checks if the handle is not SERIAL_HANDLE_INVALID
+
+enum SerialErrorCode serial_open(SerialHandle* out_serial, const char* path, const SerialConfig* config);
+bool serial_close(SerialHandle* out_serial);
+bool serial_wait(SerialHandle serial, int wait_type, int timeout_ms);
+
+enum SerialErrorCode serial_send(SerialHandle serial, const void* data, size_t size, size_t* bytes_sent);
+enum SerialErrorCode serial_receive(SerialHandle serial, void* data, size_t buffer_size, size_t* bytes_received);
+
+const char* serial_strerror(enum SerialErrorCode code);
 ```
