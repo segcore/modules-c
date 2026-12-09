@@ -624,7 +624,7 @@ bool net_shutdown(NetHandle* net, int shutdown_type)
 }
 
 
-void net_close_socket(Socket sock)
+void net_close_raw(Socket sock)
 {
     if (sock != INVALID_SOCKET) {
         close(sock);
@@ -634,7 +634,7 @@ void net_close_socket(Socket sock)
 
 void net_close_handle(NetHandle* net)
 {
-    net_close_socket(net->socket);
+    net_close_raw(net->socket);
     net->socket = INVALID_SOCKET;
     net->state = CONSTATE_NONE;
     if (net->base_addr_list != NULL) {
@@ -646,7 +646,7 @@ void net_close_handle(NetHandle* net)
 
 void net_close_listener(NetListener* listener)
 {
-    net_close_socket(listener->listener);
+    net_close_raw(listener->listener);
     listener->listener = INVALID_SOCKET;
 }
 

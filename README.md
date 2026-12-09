@@ -140,7 +140,7 @@ Some CTest features include:
 Convenient, typesafe, single-implementation, zero-copy dynamic arrays in C without crazy macros.
 
 ```c
-define YAR_IMPLEMENTATION
+#define YAR_IMPLEMENTATION
 #include "yar.h"
 
 struct Numbers {
@@ -179,13 +179,13 @@ void net_init_listener(NetListener* listener);
 enum NetErrorCode net_listen(NetListener* listener, const char* local_addr, uint16_t local_port);
 enum NetErrorCode net_accept(NetListener* listener, NetHandle* out_accepted, int timeout_ms);
 
-enum NetErrorCode net_send(NetHandle* net, const void* data, size_t size, size_t* bytes_sent);
+enum NetErrorCode net_send(NetHandle* net, const void* data, size_t size, size_t* bytes_sent, unsigned flags, int timeout_ms);
 enum NetErrorCode net_receive(NetHandle* net, void* data, size_t buffer_size, size_t* bytes_received, int timeout_ms);
 enum NetErrorCode net_receive_all(NetHandle* net, void* data, size_t buffer_size, size_t* bytes_received, int timeout_ms);
 
 bool net_wait(Socket sock, int wait_type, int timeout_ms);
 bool net_shutdown(NetHandle* net, int shutdown_type);
-void net_close_socket(Socket sock);
+void net_close_raw(Socket sock);
 void net_close_handle(NetHandle* net);
 void net_close_listener(NetListener* listener);
 ```

@@ -219,7 +219,7 @@ bool net_wait(Socket sock, int wait_type, int timeout_ms);
 bool net_shutdown(NetHandle* net, int shutdown_type);
 
 /// Close a raw socket (prefer net_close_handle() or net_close_listener())
-void net_close_socket(Socket sock);
+void net_close_raw(Socket sock);
 
 /// Close a data socket, and set net->socket to INVALID_SOCKET.
 void net_close_handle(NetHandle* net);
